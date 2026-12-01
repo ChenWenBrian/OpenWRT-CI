@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 VIKINGYFY
 
-# 专属兆能 ZN-M2 (No WiFi / 1GB RAM) 编译工作流
+# 专属兆能 ZN-M2 (WiFi / No WiFi / 1GB RAM) 编译工作流
 name: ZN-M2
 
 # CI 计划：仅纯手工触发，避免浪费 GitHub Actions 额度
@@ -24,29 +24,29 @@ permissions: write-all
 # CI 任务
 jobs:
   config:
-    name: ZN-M2-NOWIFI
+    name: ${{matrix.CONFIG}}
     strategy:
       fail-fast: false
       matrix:
-        CONFIG: [ZN-M2-NOWIFI]
+        CONFIG: [ZN-M2-WIFI-YES, ZN-M2-WIFI-NO]
         SOURCE: [VIKINGYFY/immortalwrt]
         BRANCH: [main]
 
     # 调用公用编译核心 WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
     with:
-      # 编译配置 (仅包含 ZN-M2)
+      # 编译配置 (同时编译 WiFi 和 No WiFi 版本)
       WRT_CONFIG: ${{matrix.CONFIG}}
       # 默认主题设为 argon
       WRT_THEME: argon
       # 默认主机名
       WRT_NAME: ZN-M2
-      # 默认WIFI名称 (无WIFI模式仅作占位)
+      # 默认WIFI名称
       WRT_SSID: OWRT
       # 默认WIFI密码
       WRT_WORD: 12345678
       # 默认管理IP
-      WRT_IP: 192.168.31.1
+      WRT_IP: 192.168.218.1
       # 默认密码
       WRT_PW: 无
       # 源码链接 (VIKINGYFY/immortalwrt main 高通专用含NSS)
