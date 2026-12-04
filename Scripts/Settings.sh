@@ -42,6 +42,12 @@ if [ -n "$WRT_PACKAGE" ]; then
 	echo -e "$WRT_PACKAGE" >> ./.config
 fi
 
+#安装ZN-M2无线驱动切换命令
+if [[ "${WRT_CONFIG^^}" == "ZN-M2-WIFI-YES" || "${WRT_CONFIG^^}" == "ZN-M2-WIFI-NO" ]]; then
+	install -D -m 0755 "$GITHUB_WORKSPACE/Scripts/wifi-driver.sh" ./files/usr/bin/wifi-driver
+	echo "ZN-M2 WiFi driver switch command installed!"
+fi
+
 #高通平台调整
 DTS_PATH="./target/linux/qualcommax/dts/"
 if [[ "${WRT_TARGET^^}" == *"QUALCOMMAX"* ]]; then
