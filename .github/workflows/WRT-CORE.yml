@@ -283,6 +283,20 @@ jobs:
             make clean -j$(nproc)
           fi
 
+          if [[ "${WRT_CONFIG^^}" == "ZN-M2-WIFI-YES" ]]; then
+            {
+              echo "WRT_EXTRA_NOTES<<EOF"
+              echo ""
+              echo "### ZN-M2 无线驱动开关（仅 WIFI-YES 固件内置）"
+              echo "本固件内置 \`/usr/bin/wifi-driver\` 命令，通过 \`/etc/modules.conf\` 屏蔽或恢复 \`ath11k\` 无线驱动以降低发热（仅修改下次启动配置，需手动 \`reboot\` 生效）："
+              echo "- 关闭无线驱动：\`wifi-driver off\`"
+              echo "- 恢复无线驱动：\`wifi-driver on\`"
+              echo "- 查看配置与当前加载状态：\`wifi-driver status\`"
+              echo "- 注意：该方式仅屏蔽驱动加载，不切换 DTB 保留内存；若后续需保留配置刷机升级，请先执行 \`wifi-driver on\` 清理黑名单避免带入新固件。长期纯有线场景可直接刷入 \`ZN-M2-WIFI-NO\` 固件。"
+              echo "EOF"
+            } >> "$GITHUB_ENV"
+          fi
+
       - name: Release Firmware
         uses: softprops/action-gh-release@master
         with:
@@ -310,6 +324,7 @@ jobs:
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
+            ${{env.WRT_EXTRA_NOTES}}
 
   cache-rollover:
     name: Roll cache generations

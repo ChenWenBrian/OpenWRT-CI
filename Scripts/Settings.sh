@@ -42,8 +42,8 @@ if [ -n "$WRT_PACKAGE" ]; then
 	echo -e "$WRT_PACKAGE" >> ./.config
 fi
 
-#安装ZN-M2无线驱动切换命令
-if [[ "${WRT_CONFIG^^}" == "ZN-M2-WIFI-YES" || "${WRT_CONFIG^^}" == "ZN-M2-WIFI-NO" ]]; then
+#仅在ZN-M2有无线固件(WIFI-YES)中安装无线驱动切换命令
+if [[ "${WRT_CONFIG^^}" == "ZN-M2-WIFI-YES" ]]; then
 	install -D -m 0755 "$GITHUB_WORKSPACE/Scripts/wifi-driver.sh" ./files/usr/bin/wifi-driver
 	echo "ZN-M2 WiFi driver switch command installed!"
 fi
