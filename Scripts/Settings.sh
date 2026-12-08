@@ -48,6 +48,41 @@ if [[ "${WRT_CONFIG^^}" == "ZN-M2-WIFI-YES" || "${WRT_CONFIG^^}" == "ZN-M2-WIFI-
 	echo "ZN-M2 WiFi driver switch command installed!"
 fi
 
+#使用官方静态版ttyd覆盖打包（规避上游libwebsockets兼容bug，不改动上游源码）
+if [[ "$WRT_TEST" != "true" ]] && grep -qE '^CONFIG_PACKAGE_(luci-app-ttyd|ttyd)=y' ./.config; then
+	TTYD_VER="1.7.7"
+	TTYD_ARCH=""
+	TTYD_SHA256=""
+	case "${WRT_TARGET,,}" in
+		qualcommax|mediatek|airoha|rockchip)
+			TTYD_ARCH="aarch64"
+			TTYD_SHA256="b38acadd89d1d396a0f5649aa52c539edbad07f4bc7348b27b4f4b7219dd4165"
+			;;
+		x86)
+			TTYD_ARCH="x86_64"
+			TTYD_SHA256="8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55"
+			;;
+	esac
+	if [ -n "$TTYD_ARCH" ]; then
+		TTYD_URL="https://github.com/tsl0922/ttyd/releases/download/${TTYD_VER}/ttyd.${TTYD_ARCH}"
+		TTYD_TMP="$(mktemp)"
+		echo "Downloading static ttyd ${TTYD_VER} (${TTYD_ARCH})..."
+		if ! curl -fsSL --retry 3 --retry-delay 2 -o "$TTYD_TMP" "$TTYD_URL"; then
+			rm -f "$TTYD_TMP"
+			echo "ERROR: Failed to download static ttyd from $TTYD_URL" >&2
+			exit 1
+		fi
+		if ! echo "${TTYD_SHA256}  ${TTYD_TMP}" | sha256sum -c -; then
+			rm -f "$TTYD_TMP"
+			echo "ERROR: SHA256 mismatch for static ttyd (${TTYD_ARCH})" >&2
+			exit 1
+		fi
+		install -D -m 0755 "$TTYD_TMP" ./files/usr/bin/ttyd
+		rm -f "$TTYD_TMP"
+		echo "Static ttyd ${TTYD_VER} (${TTYD_ARCH}) installed to ./files/usr/bin/ttyd!"
+	fi
+fi
+
 #高通平台调整
 DTS_PATH="./target/linux/qualcommax/dts/"
 if [[ "${WRT_TARGET^^}" == *"QUALCOMMAX"* ]]; then
