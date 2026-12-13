@@ -210,6 +210,7 @@ jobs:
           cd ./wrt/
 
           make download -j$(nproc)
+          bash "$GITHUB_WORKSPACE/.github/scripts/prepare-dante.sh"
 
       - name: Compile Firmware
         if: ${{ !inputs.WRT_TEST }}
