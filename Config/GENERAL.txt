@@ -19,6 +19,9 @@ CONFIG_PACKAGE_ucode-mod-fs=y
 CONFIG_PACKAGE_ucode-mod-ubus=y
 CONFIG_PACKAGE_ucode-mod-uci=y
 CONFIG_PACKAGE_ucode-mod-uloop=y
+# 启用 shadow 子菜单，只选择 Dante 需要的账号工具
+CONFIG_PACKAGE_shadow-utils=y
+# CONFIG_shadow-all is not set
 CONFIG_PACKAGE_shadow-useradd=y
 CONFIG_PACKAGE_shadow-userdel=y
 CONFIG_PACKAGE_shadow-chpasswd=y

@@ -20,13 +20,13 @@ on:
         required: true
         type: string
       WRT_WORD:
-        required: true
+        required: false
         type: string
       WRT_IP:
         required: true
         type: string
       WRT_PW:
-        required: true
+        required: false
         type: string
       WRT_REPO:
         required: true
@@ -63,6 +63,7 @@ env:
 jobs:
   core:
     name: ${{inputs.WRT_SOURCE}}
+    environment: ${{ !inputs.WRT_TEST && startsWith(inputs.WRT_CONFIG, 'ZN-M2-') && 'zn-m2' || '' }}
     runs-on: ubuntu-latest
     outputs:
       cache_prefix: ${{steps.initialize-values.outputs.cache_prefix}}
@@ -167,6 +168,14 @@ jobs:
           echo "1" > ./wrt/tmp/.build
           echo "restored build cache: ${{steps.cache-restore.outputs.cache-matched-key}}"
 
+      - name: Configure ZN-M2 factory credentials
+        if: ${{ !inputs.WRT_TEST && startsWith(inputs.WRT_CONFIG, 'ZN-M2-') }}
+        working-directory: ./wrt
+        env:
+          ROOT_PASSWORD: ${{ secrets.ROOT_PASSWORD }}
+          WIFI_PASSWORD: ${{ inputs.WRT_CONFIG == 'ZN-M2-WIFI-YES' && secrets.WIFI_PASSWORD || '' }}
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/prepare-zn-m2.py"
+
       - name: Update Feeds
         run: |
           cd ./wrt/
@@ -220,6 +229,27 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/build-reports
           make -j$(nproc) BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/parallel.tsv" || \
             make -j1 V=s BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/serial.tsv"
+
+      - name: Verify ZN-M2 Dante packages
+        if: ${{ !inputs.WRT_TEST && startsWith(inputs.WRT_CONFIG, 'ZN-M2-') }}
+        working-directory: ./wrt
+        run: |
+          shopt -s nullglob
+          manifests=(bin/targets/"$WRT_TARGET"/"$WRT_SUBTARGET"/*.manifest)
+          if (( ${#manifests[@]} == 0 )); then
+            echo "::error::No ZN-M2 firmware manifest found"
+            exit 1
+          fi
+          for manifest in "${manifests[@]}"; do
+            for pkg in luci-app-dante luci-i18n-dante-zh-cn sockd \
+              shadow-useradd shadow-userdel shadow-chpasswd shadow-groupadd \
+              ucode-mod-uloop nftables-json kmod-nf-conntrack kmod-nft-socket; do
+              grep -q "^$pkg " "$manifest" || {
+                echo "::error::$manifest is missing $pkg"
+                exit 1
+              }
+            done
+          done
 
       - name: Collect Build Reports
         if: ${{ !inputs.WRT_TEST && always() }}
@@ -284,6 +314,17 @@ jobs:
             make clean -j$(nproc)
           fi
 
+          if [[ "${WRT_CONFIG^^}" != ZN-M2-* ]]; then
+            {
+              echo "WRT_ACCESS_NOTES<<EOF"
+              echo "登录地址：$WRT_IP"
+              echo "登录密码：$WRT_PW"
+              echo "WIFI名称：$WRT_SSID"
+              echo "WIFI密码：$WRT_WORD"
+              echo "EOF"
+            } >> "$GITHUB_ENV"
+          fi
+
           if [[ "${WRT_CONFIG^^}" == "ZN-M2-WIFI-YES" ]]; then
             {
               echo "WRT_EXTRA_NOTES<<EOF"
@@ -317,11 +358,7 @@ jobs:
             配置：${{env.WRT_CONFIG}}
             平台：${{env.WRT_TARGET}}
 
-            登录地址：${{env.WRT_IP}}
-            登录密码：${{env.WRT_PW}}
-
-            WIFI名称：${{env.WRT_SSID}}
-            WIFI密码：${{env.WRT_WORD}}
+            ${{env.WRT_ACCESS_NOTES}}
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
